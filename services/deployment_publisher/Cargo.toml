@@ -22,7 +22,7 @@ rayon = "1"
 regex = "1"
 serde_json = "1"
 tempfile = "3"
-walkdir = "2"
+walkdir = "3"
 
 
 [dev-dependencies]
