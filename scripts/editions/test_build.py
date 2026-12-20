@@ -2,13 +2,14 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from scripts.editions.build import NoRedirect, materialize_game, package, download
+from scripts.editions.build import NoRedirect, main, materialize_game, package, download
 from packages.contracts.validation import CHUNK_SIZE
 
 
@@ -23,6 +24,22 @@ class PhysicalMediaTests(unittest.TestCase):
             "chunks": [{"offset": 0 if index == 0 else 5, "size": len(data),
                         "url": str(index), "sha256": hashlib.sha256(data).hexdigest()}
                        for index, data in enumerate(chunks)]}]}
+
+    def test_assemble_writes_lf_signing_key(self):
+        """Keep PEM bytes independent of runner and secret line endings."""
+        pem = "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"
+
+        def check_key(work, public_key, private_key, version):
+            self.assertEqual(private_key.read_bytes(), pem.encode("ascii"))
+
+        for newline in ("\n", "\r\n"):
+            env = {"MANIFEST_PRIVATE_KEY_PEM": pem.replace("\n", newline),
+                   "MANIFEST_PUBLIC_KEY_BASE64": "test"}
+            with self.subTest(newline=newline), patch.dict(os.environ, env), \
+                    patch("sys.argv", ["build", "assemble", "--version", "1.4.3"]), \
+                    patch("scripts.editions.build.assemble", side_effect=check_key) as assemble:
+                main()
+                assemble.assert_called_once()
 
     def test_materializes_exact_verified_content(self):
         """Reconstruct files exactly from the manifest's ordered chunks."""

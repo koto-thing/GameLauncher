@@ -177,7 +177,7 @@ def assemble(work: Path, public_key: str, private_key: Path, version: str) -> No
     signature = subprocess.run([
         "pandd-publisher", "sign-file", "--source", str(profile / "edition.json"),
         "--private-key", str(private_key),
-    ], check=True, capture_output=True, text=True).stdout.strip()
+    ], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
     (profile / "edition.sig").write_text(signature, encoding="ascii")
 
 
@@ -302,7 +302,8 @@ def main() -> None:
     elif args.phase == "assemble":
         with tempfile.TemporaryDirectory() as temporary:
             private = Path(temporary) / "key.pem"
-            private.write_text(os.environ["MANIFEST_PRIVATE_KEY_PEM"], encoding="ascii")
+            pem = os.environ["MANIFEST_PRIVATE_KEY_PEM"].replace("\r\n", "\n")
+            private.write_bytes(pem.encode("ascii"))
             assemble(args.work, os.environ["MANIFEST_PUBLIC_KEY_BASE64"], private, args.version)
     elif args.phase == "package":
         package(args.work, args.install_tree, args.output, args.version, args.ifw_root)
