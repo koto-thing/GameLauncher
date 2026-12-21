@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -81,7 +81,7 @@ jobs:
           # Ignore unrelated third-party repositories preinstalled on hosted runners
           test -f /etc/apt/sources.list.d/ubuntu.sources
           printf '%s\n' 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";' 'Dir::Etc::sourceparts "-";' | sudo tee /etc/apt/apt.conf.d/99pandd-sources
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
@@ -107,7 +107,7 @@ jobs:
         env:
           CACHE_CONTENTS: ${{ hashFiles('.vcpkg-binary-cache/**/*.zip') }}
         run: echo "contents=$CACHE_CONTENTS" >> "$GITHUB_OUTPUT"
-      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+      - uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11
       - name: Install quality tools
         run: sudo apt-get update && sudo apt-get install -y ccache doxygen clang-tidy-20 libgl1-mesa-dev libglu1-mesa-dev
       - name: Download official Cubism SDK
@@ -202,7 +202,7 @@ jobs:
           # Ignore unrelated third-party repositories preinstalled on hosted runners
           test -f /etc/apt/sources.list.d/ubuntu.sources
           printf '%s\n' 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";' 'Dir::Etc::sourceparts "-";' | sudo tee /etc/apt/apt.conf.d/99pandd-sources
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
@@ -235,7 +235,7 @@ jobs:
         env:
           CACHE_CONTENTS: ${{ hashFiles('.vcpkg-binary-cache/**/*.zip') }}
         run: echo "contents=$CACHE_CONTENTS" >> "$GITHUB_OUTPUT"
-      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+      - uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11
       - name: Install Linux quality tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ccache doxygen clang-tidy-20 libgl1-mesa-dev libglu1-mesa-dev
