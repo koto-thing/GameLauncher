@@ -281,7 +281,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     }
 
     // 同じディレクトリの一時ファイルを同期してから保存先へ置き換える
-    let mut temporary = NamedTempFile::new_in(parent)?;
+    let mut temporary = NamedTempFile::new_in(&root.path)?;
     temporary.write_all(bytes)?;
     temporary.as_file().sync_all()?;
     temporary.persist(path)?;
