@@ -135,3 +135,19 @@ fn nested_link_blocks_the_complete_cleanup_plan() -> Result<()> {
     assert_eq!(fs::read(outside.path().join("keep"))?, b"external");
     Ok(())
 }
+
+/// 一時ファイル名も MAX_PATH を超える場所でマーカーを更新する
+#[cfg(windows)]
+#[test]
+fn write_atomic_in_long_directory() -> Result<()> {
+    let directory = tempdir()?;
+    let parent = directory.path().join("a".repeat(140)).join("b".repeat(140));
+    fs::create_dir_all(&parent)?;
+
+    // 新規作成と置換の両方で同じ正規化済みの親を使う
+    let marker = parent.join("marker");
+    write_atomic(&marker, b"old")?;
+    write_atomic(&marker, b"new")?;
+    assert_eq!(fs::read(marker)?, b"new");
+    Ok(())
+}

@@ -216,6 +216,26 @@ fn transfer(
     Ok(())
 }
 
+/// Windows の一時ファイルと確定先に同じ拡張長パスを使う
+///
+/// # 引数
+///
+/// * `destination` - 作成または置換するファイルのパス
+///
+/// # 戻り値
+///
+/// 親ディレクトリだけを正規化した保存先
+#[cfg(windows)]
+fn output_path(destination: &Path) -> Result<PathBuf> {
+    // tempfile は Win32 API にパスを直接渡すため、未作成のファイル名は後から結合する
+    let absolute = std::path::absolute(destination)?;
+    let parent = absolute
+        .parent()
+        .context("missing parent")?
+        .canonicalize()?;
+    Ok(parent.join(destination.file_name().context("missing filename")?))
+}
+
 /// 一時出力を再読込せず検証済みのバイト列だけを確定する
 ///
 /// # 引数
@@ -270,6 +290,8 @@ pub fn assemble(
     ensure!(sum == size, Failure::Integrity);
 
     // 各チャンクと全体のハッシュを同じ読込で更新して一時ファイルへ書き込む
+    #[cfg(windows)]
+    let destination = &output_path(destination)?;
     let mut temporary = NamedTempFile::new_in(destination.parent().context("missing parent")?)?;
     let mut whole = Sha256::new();
     let mut buffer = vec![0; BUFFER_SIZE];
@@ -360,6 +382,8 @@ pub fn copy_range_verified(
 
     // 指定範囲だけを検証付きでコピーして確定する
     input.seek(SeekFrom::Start(offset))?;
+    #[cfg(windows)]
+    let destination = &output_path(destination)?;
     let mut temporary = NamedTempFile::new_in(destination.parent().context("missing parent")?)?;
     transfer(
         &mut input,
@@ -447,6 +471,44 @@ pub fn split_file(
 mod tests {
     use super::*;
     use std::io::{self, Cursor};
+
+    /// 通常のパスと保存先だけが長いパスで同じデータを検証して保存する
+    #[cfg(windows)]
+    #[test]
+    fn copy_to_long_filename() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let source = root.path().join("source");
+        let data = b"game";
+        std::fs::write(&source, data)?;
+
+        // 同じ親ディレクトリでファイル名だけを変える
+        let parent = root.path().join("a".repeat(100));
+        std::fs::create_dir(&parent)?;
+        for name in ["short".to_owned(), "b".repeat(170)] {
+            let output = parent.join(name);
+            copy_verified(&source, &output, 4, &hash_bytes(data), || false)?;
+            assert_eq!(std::fs::read(output)?, data);
+        }
+        Ok(())
+    }
+
+    /// 一時ファイルのパスも MAX_PATH を超える場所で既存ファイルを置き換える
+    #[cfg(windows)]
+    #[test]
+    fn copy_range_to_long_directory() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let source = root.path().join("source");
+        std::fs::write(&source, b"_game")?;
+
+        // 深いディレクトリへ検証済みの範囲だけを書き込む
+        let parent = root.path().join("a".repeat(140)).join("b".repeat(140));
+        std::fs::create_dir_all(&parent)?;
+        let output = parent.join("game");
+        std::fs::write(&output, b"old")?;
+        copy_range_verified(&source, 1, &output, 4, &hash_bytes(b"game"), || false)?;
+        assert_eq!(std::fs::read(output)?, b"game");
+        Ok(())
+    }
 
     struct CountedReader {
         input: Cursor<Vec<u8>>,
